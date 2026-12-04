@@ -3,6 +3,10 @@ package httprequest
 import (
 	"bytes"
 	"errors"
+	"math"
+	"net/http"
+	"sync/atomic"
+	"time"
 )
 
 type (
@@ -77,10 +81,12 @@ func Parse(buf []byte, kvs ...*KV) (
 	}
 	bgn += 2
 	if bgn == bl {
+		println("header only")
 		idx = bgn
 		return
 	}
 	if bgn < bl {
+		println("with body")
 		idx = bgn + contentLength
 		if bl < idx {
 			incomplete = true
@@ -102,3 +108,47 @@ func atoi(a []byte) (i int) {
 	}
 	return
 }
+func ContentLength(i int) (a []byte) {
+	a = []byte("Content-Length:           \r\n")
+	//          ................0123456789....
+	if i < 1 || i > math.MaxInt32 {
+		return
+	}
+	for j := len(a) - 3; j > -1 && i > 0; j-- {
+		a[j] = byte(i%10) + '0'
+		i /= 10
+	}
+	return
+}
+
+const (
+	dateKey = "Date: "
+	dkLen   = len(dateKey)
+	dateLen = dkLen + len(http.TimeFormat) + 2
+)
+
+var DatePtr atomic.Pointer[[dateLen]byte]
+
+func init() {
+	go func() {
+		var (
+			dt = []byte(
+				dateKey + http.TimeFormat + "\r\n",
+			)
+			dt1, dt2 [dateLen]byte
+		)
+		copy(dt1[:], dt)
+		copy(dt2[:], dt)
+		for {
+			dt1, dt2 = dt2, dt1
+			copy(
+				dt1[dkLen:],
+				time.Now().Format(http.TimeFormat),
+			)
+			DatePtr.Store(&dt1)
+			time.Sleep(time.Second)
+		}
+	}()
+}
+
+var StatusOK = []byte(" 200 OK\r\n")

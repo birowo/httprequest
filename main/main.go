@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"time"
 
@@ -89,7 +90,22 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 		"body :", string(buf[body.Bgn:body.End]),
 	)
 	c.Discard(consumed)
-	return gnet.Close
+	content := []byte(`[{"a":"A"},{"a":"B"}]`)
+	response := [][]byte{
+		[]byte("HTTP/1.1"),
+		hr.StatusOK,
+		hr.DatePtr.Load()[:],
+		[]byte(
+			"Content-Type: application/json; charset=utf-8\r\n",
+		),
+		[]byte("Connection: Keep-Alive\r\n"),
+		hr.ContentLength(len(content)),
+		[]byte("\r\n"),
+		content,
+	}
+	fmt.Printf("%q\n", response)
+	c.AsyncWritev(response, nil)
+	return gnet.None
 }
 func main() {
 	gnet.Run(
