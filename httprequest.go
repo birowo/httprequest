@@ -44,23 +44,8 @@ func Parse(buf []byte, kvs ...*KV) (
 	ver = Bound{bgn, idx - 1} //http version
 	last := len(kvs) - 1
 	bl := len(buf)
-	for {
-		bgn = idx + 1
-		if bgn == bl {
-			err = ERR_HDR
-			return
-		}
-		if buf[bgn] == '\r' {
-			bgn += 2
-			if bgn < bl {
-				idx = bgn + contentLength
-				if bl < idx {
-					incomplete = true
-				}
-				body = Bound{bgn, idx}
-			}
-			return
-		}
+	bgn = idx + 1
+	for bgn < bl && buf[bgn] != '\r' {
 		idx = bgn + bytes.IndexByte(buf[bgn:], ':')
 		if idx < bgn {
 			err = ERR_HDR
@@ -78,17 +63,33 @@ func Parse(buf []byte, kvs ...*KV) (
 			key, []byte("Content-Length"),
 		) {
 			contentLength = atoi(buf[bgn : idx-1])
-			continue
-		}
-		for i := last; i > -1; i-- {
-			if bytes.Equal(kvs[i].K, key) {
-				kvs[i].V = buf[bgn : idx-1]
-				kvs[last], kvs[i] = kvs[i], kvs[last]
-				last--
-				break
+		} else {
+			for i := last; i > -1; i-- {
+				if bytes.Equal(kvs[i].K, key) {
+					kvs[i].V = buf[bgn : idx-1]
+					kvs[last], kvs[i] = kvs[i], kvs[last]
+					last--
+					break
+				}
 			}
 		}
+		bgn = idx + 1
 	}
+	bgn += 2
+	if bgn == bl {
+		idx = bgn
+		return
+	}
+	if bgn < bl {
+		idx = bgn + contentLength
+		if bl < idx {
+			incomplete = true
+		}
+		body = Bound{bgn, idx}
+		return
+	}
+	err = ERR_HDR
+	return
 }
 func atoi(a []byte) (i int) {
 	for _, c := range a {
