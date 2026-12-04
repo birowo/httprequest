@@ -108,13 +108,15 @@ func atoi(a []byte) (i int) {
 	}
 	return
 }
-func ContentLength(i int) (a []byte) {
-	a = []byte("Content-Length:           \r\n")
-	//          ................0123456789....
+
+const cl = "Content-Length:          0\r\n"
+
+func ContentLength(i int) (a [len(cl)]byte) {
+	copy(a[:], cl)
 	if i < 1 || i > math.MaxInt32 {
 		return
 	}
-	for j := len(a) - 3; j > -1 && i > 0; j-- {
+	for j := len(a) - 3; i > 0; j-- {
 		a[j] = byte(i%10) + '0'
 		i /= 10
 	}
@@ -127,18 +129,18 @@ const (
 	dateLen = dkLen + len(http.TimeFormat) + 2
 )
 
-var DatePtr atomic.Pointer[[dateLen]byte]
+var (
+	DatePtr atomic.Pointer[[dateLen]byte]
+	dt      = []byte(
+		dateKey + http.TimeFormat + "\r\n",
+	)
+	dt1, dt2 [dateLen]byte
+)
 
 func init() {
+	copy(dt1[:], dt)
+	copy(dt2[:], dt)
 	go func() {
-		var (
-			dt = []byte(
-				dateKey + http.TimeFormat + "\r\n",
-			)
-			dt1, dt2 [dateLen]byte
-		)
-		copy(dt1[:], dt)
-		copy(dt2[:], dt)
 		for {
 			dt1, dt2 = dt2, dt1
 			copy(

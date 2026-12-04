@@ -91,6 +91,7 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 	)
 	c.Discard(consumed)
 	content := []byte(`[{"a":"A"},{"a":"B"}]`)
+	cl := hr.ContentLength(len(content))
 	response := [][]byte{
 		[]byte("HTTP/1.1"),
 		hr.StatusOK,
@@ -99,7 +100,7 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 			"Content-Type: application/json; charset=utf-8\r\n",
 		),
 		[]byte("Connection: Keep-Alive\r\n"),
-		hr.ContentLength(len(content)),
+		cl[:],
 		[]byte("\r\n"),
 		content,
 	}
