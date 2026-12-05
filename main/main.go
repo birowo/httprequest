@@ -92,10 +92,10 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 	c.Discard(consumed)
 	content := []byte(`[{"a":"A"},{"a":"B"}]`)
 	cl := hr.ContentLength(len(content))
+	date := hr.Date()
 	response := [][]byte{
-		[]byte("HTTP/1.1"),
 		hr.StatusOK,
-		hr.DatePtr.Load()[:],
+		date[:],
 		[]byte(
 			"Content-Type: application/json; charset=utf-8\r\n",
 		),

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"sync/atomic"
+	"sync"
 	"time"
 )
 
@@ -21,10 +21,8 @@ type (
 var ERR_HDR = errors.New("invalid header")
 
 func Parse(buf []byte, kvs ...*KV) (
-	method, path, ver, body Bound,
-	incomplete bool,
-	contentLength, idx int,
-	err error,
+	method, path, ver, body Bound, incomplete bool,
+	contentLength, idx int, err error,
 ) {
 	idx = bytes.IndexByte(buf, ' ')
 	if idx == -1 {
@@ -63,9 +61,7 @@ func Parse(buf []byte, kvs ...*KV) (
 			err = ERR_HDR
 			return
 		}
-		if bytes.Equal(
-			key, []byte("Content-Length"),
-		) {
+		if bytes.Equal(key, []byte("Content-Length")) {
 			contentLength = atoi(buf[bgn : idx-1])
 		} else {
 			for i := last; i > -1; i-- {
@@ -97,9 +93,10 @@ func Parse(buf []byte, kvs ...*KV) (
 	err = ERR_HDR
 	return
 }
+
 func atoi(a []byte) (i int) {
 	for _, c := range a {
-		if c < '0' || c > '9' {
+		if c < '0' || c > '9' || i > math.MaxInt32 {
 			i = 0
 			return
 		}
@@ -127,30 +124,38 @@ const (
 	dateKey = "Date: "
 	dkLen   = len(dateKey)
 	dateLen = dkLen + len(http.TimeFormat) + 2
+	htf     = http.TimeFormat
 )
 
 var (
-	DatePtr atomic.Pointer[[dateLen]byte]
-	dt      = []byte(
-		dateKey + http.TimeFormat + "\r\n",
-	)
-	dt1, dt2 [dateLen]byte
+	date struct {
+		sync.RWMutex
+		val [dateLen]byte
+	}
 )
 
 func init() {
-	copy(dt1[:], dt)
-	copy(dt2[:], dt)
+	copy(date.val[:], dateKey+htf+"\r\n")
+	update()
 	go func() {
 		for {
-			dt1, dt2 = dt2, dt1
-			copy(
-				dt1[dkLen:],
-				time.Now().Format(http.TimeFormat),
-			)
-			DatePtr.Store(&dt1)
 			time.Sleep(time.Second)
+			update()
 		}
 	}()
 }
+func update() {
+	date.Lock()
+	time.Now().UTC().AppendFormat(
+		date.val[dkLen:dkLen], htf,
+	)
+	date.Unlock()
+}
+func Date() (ret [dateLen]byte) {
+	date.RLock()
+	copy(ret[:], date.val[:])
+	date.RUnlock()
+	return
+}
 
-var StatusOK = []byte(" 200 OK\r\n")
+var StatusOK = []byte("HTTP/1.1 200 OK\r\n")
