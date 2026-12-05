@@ -123,8 +123,9 @@ func ContentLength(i int) (a [len(cl)]byte) {
 const (
 	dateKey = "Date: "
 	dkLen   = len(dateKey)
-	dateLen = dkLen + len(http.TimeFormat) + 2
 	htf     = http.TimeFormat
+	rn      = "\r\n"
+	dateLen = dkLen + len(htf) + len(rn)
 )
 
 var (
@@ -135,7 +136,7 @@ var (
 )
 
 func init() {
-	copy(date.val[:], dateKey+htf+"\r\n")
+	copy(date.val[:], dateKey+htf+rn)
 	update()
 	go func() {
 		for {
