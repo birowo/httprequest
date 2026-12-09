@@ -35,7 +35,7 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 	contentType := hr.KV{
 		[]byte("Content-Type"), nil,
 	}
-	method, path, ver, body, incomplete, contentLength, consumed, err := hr.Parse(
+	method, path, query, ver, body, incomplete, contentLength, consumed, err := hr.Parse(
 		buf,
 		&host,
 		&connection,
@@ -52,15 +52,19 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 	}
 	println(
 		"method:",
-		string(buf[method.Bgn:method.End]),
+		string(buf[method.B:method.E]),
 	)
 	println(
 		"path:",
-		string(buf[path.Bgn:path.End]),
+		string(buf[path.B:path.E]),
+	)
+	println(
+		"query:",
+		string(buf[query.B:query.E]),
 	)
 	println(
 		"ver:",
-		string(buf[ver.Bgn:ver.End]),
+		string(buf[ver.B:ver.E]),
 	)
 	println("Content-Length :", contentLength)
 	println(
@@ -87,7 +91,7 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 		string(contentType.V),
 	)
 	println(
-		"body :", string(buf[body.Bgn:body.End]),
+		"body :", string(buf[body.B:body.E]),
 	)
 	c.Discard(consumed)
 	content := []byte(`[{"a":"A"},{"a":"B"}]`)
@@ -109,6 +113,7 @@ func (s *Server) OnTraffic(c gnet.Conn) gnet.Action {
 	return gnet.None
 }
 func main() {
+	print("xxx")
 	gnet.Run(
 		&Server{},
 		"tcp://:8080",

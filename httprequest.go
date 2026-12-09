@@ -11,7 +11,7 @@ import (
 
 type (
 	Bound struct {
-		Bgn, End int
+		B, E int
 	}
 	KV struct {
 		K, V []byte
@@ -21,7 +21,7 @@ type (
 var ERR_HDR = errors.New("invalid header")
 
 func Parse(buf []byte, kvs ...*KV) (
-	method, path, ver, body Bound, incomplete bool,
+	method, path, query, ver, body Bound, incomplete bool,
 	contentLength, idx int, err error,
 ) {
 	idx = bytes.IndexByte(buf, ' ')
@@ -36,7 +36,13 @@ func Parse(buf []byte, kvs ...*KV) (
 		err = ERR_HDR
 		return
 	}
-	path = Bound{bgn, idx} //url path
+	idx_ := bgn + bytes.IndexByte(buf[bgn:idx], '?')
+	if idx_ < bgn {
+		path = Bound{bgn, idx} //url path
+	} else {
+		path = Bound{bgn, idx_}      //url path
+		query = Bound{idx_ + 1, idx} //url query
+	}
 	bgn = idx + 1
 	idx = bgn + bytes.IndexByte(buf[bgn:], '\n')
 	if idx < bgn {
