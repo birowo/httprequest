@@ -165,4 +165,20 @@ func Date() (ret [dateLen]byte) {
 	return
 }
 
-var StatusOK = []byte("HTTP/1.1 200 OK\r\n")
+var (
+	StatusOK = []byte(
+		"HTTP/1.1 200 OK\r\n",
+	)
+	StatusNotFound = []byte(
+		"HTTP/1.1 404 Not Found\rnContent-Length: 0\rn\rn",
+	)
+	MimeHTML = []byte(
+		"Content-Type: text/html; charset=utf-8\r\n",
+	)
+	MimeJSON = []byte(
+		"Content-Type: application/json; charset=utf-8\r\n",
+	)
+	HeaderKeepAlive = []byte(
+		"Connection: Keep-Alive\r\n",
+	)
+)
