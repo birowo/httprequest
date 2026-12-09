@@ -170,7 +170,7 @@ var (
 		"HTTP/1.1 200 OK\r\n",
 	)
 	StatusNotFound = []byte(
-		"HTTP/1.1 404 Not Found\rnContent-Length: 0\rn\rn",
+		"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n",
 	)
 	MimeHTML = []byte(
 		"Content-Type: text/html; charset=utf-8\r\n",
