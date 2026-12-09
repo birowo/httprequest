@@ -181,4 +181,5 @@ var (
 	HeaderKeepAlive = []byte(
 		"Connection: Keep-Alive\r\n",
 	)
+	RN = []byte(rn)
 )
